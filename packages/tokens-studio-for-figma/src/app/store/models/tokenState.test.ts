@@ -2345,6 +2345,17 @@ describe('setTokensFromVariables', () => {
     });
   });
 
+  it('offers a type-only change on reimport and skips it once accepted', () => {
+    const store = initStore([{ name: 'spacing.sm', value: '8', type: TokenTypes.NUMBER }]);
+    const payload = { numbers: [variable('spacing.sm', '8', TokenTypes.SPACING)] };
+    store.dispatch.tokenState.setTokensFromVariables(payload);
+    const { updatedTokens } = store.getState().tokenState.importedTokens;
+    expect(updatedTokens).toEqual([{ ...payload.numbers[0], oldValue: '8' }]);
+    store.dispatch.tokenState.editMultipleTokens(updatedTokens);
+    store.dispatch.tokenState.setTokensFromVariables(payload);
+    expect(store.getState().tokenState.importedTokens.updatedTokens).toEqual([]);
+  });
+
   it('keeps font weights imported as plain numbers, numeric values and aliases as fontWeights', () => {
     const store = initStore([
       { name: 'fontWeight.regular', value: '400', type: TokenTypes.FONT_WEIGHTS },

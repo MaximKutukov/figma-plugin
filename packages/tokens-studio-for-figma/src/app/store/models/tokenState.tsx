@@ -551,7 +551,9 @@ export const tokenState = createModel<RootModel>()({
               const normalizedTokenDescription = token.description ?? '';
               const normalizedOldValueExtensions = sortedFigmaExtensions(oldValue.$extensions);
               const normalizedTokenExtensions = sortedFigmaExtensions(importedToken.$extensions);
-              const isUnchanged = isEqual(oldValue.value, importedToken.value)
+              // A repeat import can refine Number to Spacing even when both values are 8.
+              const isUnchanged = oldValue.type === importedToken.type
+                && isEqual(oldValue.value, importedToken.value)
                 && isEqual(normalizedOldValueDescription, normalizedTokenDescription)
                 && isEqual(normalizedOldValueExtensions, normalizedTokenExtensions);
               if (isUnchanged && !state.tokens[token.parent]) {
