@@ -34,12 +34,6 @@ import { TokenFormatOptions } from '@/plugin/TokenFormatStoreClass';
 // eslint-disable-next-line
 const PREVIEW_ENV = process.env.PREVIEW_ENV;
 
-const mockUser = {
-  figmaId: 'figma:1234',
-  userId: 'uid:1234',
-  name: 'Jan Six',
-};
-
 // @ts-ignore
 const mockSettings: SavedSettings = {
   language: 'en',
@@ -73,7 +67,7 @@ const mockStartupParams: Omit<StartupMessage, 'licenseKey'> = {
   storageType: {
     provider: StorageProviderType.LOCAL,
   },
-  user: mockUser,
+  user: null,
   localTokenData: {
     activeTheme: '',
     checkForChanges: true,
