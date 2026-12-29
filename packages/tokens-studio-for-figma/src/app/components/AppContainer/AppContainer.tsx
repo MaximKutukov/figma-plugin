@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import TermsUpdateModal from '../TermsUpdateModal';
-import LegacyLicenseSignInNotice from '../LegacyLicenseSignInNotice';
 import App from '../App';
 import FigmaLoading from '../FigmaLoading';
 import { AsyncMessageTypes, StartupMessage } from '@/types/AsyncMessages';
@@ -14,20 +12,11 @@ import { ApplicationInitSteps } from './ApplicationInitSteps';
 import ConfirmDialog from '../ConfirmDialog';
 import WindowResizer from '../WindowResizer';
 import ImportedTokensDialog from '../ImportedTokensDialog';
-import PushDialog from '../PushDialog';
-import OnboardingFlow from '../OnboardingFlow';
 import { Initiator } from '../Initiator';
 import { globalStyles } from '../globalStyles';
-import { AuthContextProvider } from '@/context/AuthContext';
-import SecondScreenSync from '../SecondScreenSync';
-import AuthModal from '../AuthModal';
-import PullDialog from '../PullDialog';
 import { useFigmaTheme } from '@/hooks/useFigmaTheme';
 import Box from '../Box';
 import { darkThemeMode, lightThemeMode } from '@/stitches.config';
-import BitbucketMigrationDialog from '../BitbucketMigrationDialog';
-import BitbucketSecurityNotice from '../BitbucketSecurityNotice';
-import GenericVersionedHeaderMigrationDialog from '../GenericVersionedHeaderMigrationDialog';
 
 type Props = StartupMessage & {
   // @README only for unit testing purposes
@@ -36,13 +25,11 @@ type Props = StartupMessage & {
 
 const applicationInitStepLabels = {
   [ApplicationInitSteps.SAVE_PLUGIN_DATA]: 'Receiving local data',
-  [ApplicationInitSteps.ADD_LICENSE]: 'Verifying license',
   [ApplicationInitSteps.SAVE_STORAGE_INFORMATION]: 'Checking storage type',
-  [ApplicationInitSteps.PULL_TOKENS]: 'Fetching (remote) tokens',
+  [ApplicationInitSteps.PULL_TOKENS]: 'Loading local tokens',
 };
 
 export const AppContainer = (params: Props) => {
-  const { authData } = params;
   const { isDarkTheme } = useFigmaTheme();
   const dispatch = useDispatch<Dispatch>();
   const startupProcess = useStartupProcess(params);
@@ -90,8 +77,6 @@ export const AppContainer = (params: Props) => {
 
   const appContent = (
     <Box css={{ backgroundColor: '$bgDefault', color: '$fgDefault' }}>
-      <TermsUpdateModal />
-      <LegacyLicenseSignInNotice />
       <FigmaLoading
         isLoading={showLoadingScreen}
         label={startupProcess.currentStep ? applicationInitStepLabels[startupProcess.currentStep] : undefined}
@@ -102,19 +87,9 @@ export const AppContainer = (params: Props) => {
       <Initiator />
       <ConfirmDialog />
       <ImportedTokensDialog />
-      <PushDialog />
-      {
-        !showLoadingScreen && <PullDialog />
-      }
       <WindowResizer />
-      <OnboardingFlow />
-      <SecondScreenSync />
-      <AuthModal />
-      <BitbucketMigrationDialog />
-      <BitbucketSecurityNotice />
-      <GenericVersionedHeaderMigrationDialog />
     </Box>
   );
 
-  return <AuthContextProvider authData={authData}>{appContent}</AuthContextProvider>;
+  return appContent;
 };
