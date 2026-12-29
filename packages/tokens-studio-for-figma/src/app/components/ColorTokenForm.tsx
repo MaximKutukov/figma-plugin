@@ -21,8 +21,6 @@ import { ColorSpaceTypes } from '@/constants/ColorSpaceTypes';
 import { modifyColor } from '@/utils/modifyColor';
 import { convertModifiedColorToHex } from '@/utils/convertModifiedColorToHex';
 import { ColorPickerTrigger } from './ColorPickerTrigger';
-import ProBadge from './ProBadge';
-import { useIsProUser } from '../hooks/useIsProUser';
 import { storageTypeSelector } from '@/selectors/storageTypeSelector';
 import { StorageProviderType } from '@/constants/StorageProviderType';
 
@@ -52,7 +50,6 @@ export default function ColorTokenForm({
   const [inputHelperOpen, setInputHelperOpen] = React.useState(false);
   const [inputMixHelperOpen, setInputMixHelperOpen] = React.useState(false);
   const [modifyVisible, setModifyVisible] = React.useState(false);
-  const isProUser = useIsProUser();
   const storageType = useSelector(storageTypeSelector);
   const modifiersSupported = storageType?.provider !== StorageProviderType.TOKENS_STUDIO_OAUTH;
 
@@ -224,7 +221,6 @@ export default function ColorTokenForm({
           <Box css={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Box css={{ display: 'flex', gap: '$3', alignItems: 'center' }}>
               <Heading size="small">{t('modify')}</Heading>
-              <ProBadge campaign="modify-color" compact />
             </Box>
             {
               !modifyVisible ? (
@@ -232,7 +228,6 @@ export default function ColorTokenForm({
                   tooltip={t('addNewModifier')}
                   data-testid="button-add-new-modify"
                   onClick={addModify}
-                  disabled={!isProUser}
                   icon={<IconPlus />}
                   variant="invisible"
                 />
@@ -241,7 +236,6 @@ export default function ColorTokenForm({
                   tooltip={t('removeModifier')}
                   data-testid="button-remove-modify"
                   onClick={removeModify}
-                  disabled={!isProUser}
                   icon={<IconMinus />}
                   variant="invisible"
                 />
@@ -249,7 +243,7 @@ export default function ColorTokenForm({
             }
           </Box>
           {
-            modifyVisible && isProUser && (
+            modifyVisible && (
               <>
                 <Box css={{
                   display: 'flex',
