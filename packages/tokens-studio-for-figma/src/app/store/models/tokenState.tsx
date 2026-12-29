@@ -1,4 +1,5 @@
 /* eslint-disable import/prefer-default-export */
+import { linkBaseToken } from './importFormulas';
 import { compressToUTF16 } from 'lz-string';
 import omit from 'just-omit';
 import { createModel } from '@rematch/core';
@@ -145,7 +146,10 @@ function withExistingExtensions(token: VariableToCreateToken, existingToken: Sin
   } else {
     delete $extensions['studio.tokens'];
   }
-  return { ...token, $extensions: { ...$extensions, ...token.$extensions } };
+  const merged = { ...$extensions, ...token.$extensions };
+  const incomingStudio = token.$extensions?.['studio.tokens'];
+  if (incomingStudio) merged['studio.tokens'] = { ...studioTokens, ...incomingStudio };
+  return { ...token, $extensions: merged };
 }
 
 // The import only brings in the com.figma.* keys, so those are the only ones that can have changed in Figma.
@@ -538,12 +542,18 @@ export const tokenState = createModel<RootModel>()({
       const renamedFrom = Object.fromEntries((state.renamedCollections ?? []).map(([oldName, newName]) => [newName, oldName]));
 
       // Iterate over received styles and check if they existed before or need updating
+      const bySet = new Map<string, Map<string, VariableToCreateToken>>();
+      Object.values(receivedVariables).flat().forEach((item) => {
+        if (!bySet.has(item.parent)) bySet.set(item.parent, new Map());
+        bySet.get(item.parent)!.set(item.name, item);
+      });
       Object.values(receivedVariables).forEach((values) => {
-        values.forEach((token) => {
-          const existingSet = state.tokens[token.parent] ?? state.tokens[renamedFrom[token.parent]];
+        values.forEach((item) => {
+          const existingSet = state.tokens[item.parent] ?? state.tokens[renamedFrom[item.parent]];
+          const oldValue = existingSet?.find((t) => t.name === item.name);
+          const token = linkBaseToken(item, bySet.get(item.parent)!, oldValue);
           // If a set exists for the token
           if (existingSet) {
-            const oldValue = existingSet.find((t) => t.name === token.name);
             // If the token already exists
             if (oldValue) {
               const importedToken = keepFontWeightType(oldValue, withoutDefaultFigmaExtensions(token, oldValue));
@@ -553,6 +563,7 @@ export const tokenState = createModel<RootModel>()({
               const normalizedTokenExtensions = sortedFigmaExtensions(importedToken.$extensions);
               // A repeat import can refine Number to Spacing even when both values are 8.
               const isUnchanged = oldValue.type === importedToken.type
+                && isEqual(oldValue.$extensions?.['studio.tokens']?.modify, importedToken.$extensions?.['studio.tokens']?.modify)
                 && isEqual(oldValue.value, importedToken.value)
                 && isEqual(normalizedOldValueDescription, normalizedTokenDescription)
                 && isEqual(normalizedOldValueExtensions, normalizedTokenExtensions);
