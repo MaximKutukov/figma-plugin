@@ -1,5 +1,5 @@
 {
-  "name": "Tokens Studio for Figma: Beta - 2.0",
+  "name": "Tokens Studio Local",
   "id": "843461159747178978",
   "api": "1.0.0",
   "main": "dist/code.js",
@@ -8,17 +8,13 @@
     "figma",
     "dev"
   ],
-  "permissions": [
-    "currentuser"
-  ],
   "capabilities": [
     "codegen"
   ],
   "networkAccess": {
     "allowedDomains": [
-      "*"
-    ],
-    "reasoning": "We use various external endpoints, read more: https://tokens.studio/figma-plugin-network-access"
+      "none"
+    ]
   },
   "codegenLanguages": [
     {
