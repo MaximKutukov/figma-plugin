@@ -16,6 +16,49 @@ import { processExtendedCollectionImport } from './extendedCollections';
 import { composedColorToTokenValue, isVariableComposedColor } from './composedColor';
 import { fromFigmaEasing, secondsToDurationValue } from './figmaTransforms/motion';
 
+// Figma stores several distinct token types as FLOAT. Match whole group names
+// (including component prefixes), never substrings or the variable's leaf.
+const numericGroups = new Map<string, TokenTypes>([
+  ['size', TokenTypes.SIZING], ['sizing', TokenTypes.SIZING],
+  ['spacing', TokenTypes.SPACING],
+  ['borderradius', TokenTypes.BORDER_RADIUS], ['borderwidth', TokenTypes.BORDER_WIDTH],
+  ['fontsize', TokenTypes.FONT_SIZES], ['fontweight', TokenTypes.FONT_WEIGHTS],
+  ['letterspacing', TokenTypes.LETTER_SPACING], ['lineheight', TokenTypes.LINE_HEIGHTS],
+]);
+
+const numericScopes = new Map<string, TokenTypes>([
+  ['WIDTH_HEIGHT', TokenTypes.SIZING], ['GAP', TokenTypes.SPACING],
+  ['CORNER_RADIUS', TokenTypes.BORDER_RADIUS], ['STROKE_FLOAT', TokenTypes.BORDER_WIDTH],
+  ['FONT_SIZE', TokenTypes.FONT_SIZES], ['FONT_WEIGHT', TokenTypes.FONT_WEIGHTS],
+  ['LETTER_SPACING', TokenTypes.LETTER_SPACING], ['LINE_HEIGHT', TokenTypes.LINE_HEIGHTS],
+]);
+
+function variableGroupType(name: string, variable: Variable): TokenTypes | undefined {
+  const groups = name.toLowerCase().split('.').slice(0, -1).map((part) => part.replace(/[-_ ]/g, ''));
+  const scope = variable.scopes?.length === 1 ? variable.scopes[0] : undefined;
+  const isString = variable.resolvedType === 'STRING';
+  if (scope && scope !== 'ALL_SCOPES') {
+    if (!isString) return numericScopes.get(scope);
+    if (scope === 'FONT_STYLE') return TokenTypes.FONT_WEIGHTS;
+    if (scope === 'FONT_FAMILY') return TokenTypes.FONT_FAMILIES;
+    return undefined;
+  }
+
+  for (let i = 0; i < groups.length; i += 1) {
+    // Match font/size before the generic size group.
+    const group = groups[i - 1] === 'font' && ['size', 'weight', 'family'].includes(groups[i])
+      ? `font${groups[i]}` : groups[i];
+    if (isString) {
+      if (group === 'fontfamily') return TokenTypes.FONT_FAMILIES;
+      if (group === 'fontweight') return TokenTypes.FONT_WEIGHTS;
+    } else {
+      const type = numericGroups.get(group);
+      if (type) return type;
+    }
+  }
+  return undefined;
+}
+
 const isVariableAlias = (value: unknown): value is VariableAlias => (
   typeof value === 'object' && value !== null && 'type' in value && (value as VariableAlias).type === 'VARIABLE_ALIAS'
 );
@@ -275,26 +318,25 @@ export default async function pullVariables(options: PullVariablesOptions, theme
             break;
 
           case 'STRING': {
-            // A variable scoped to font style alone is a named font weight, e.g. "Bold"
-            const isFontWeight = variable.scopes?.length === 1 && variable.scopes[0] === 'FONT_STYLE';
+            const type = variableGroupType(variableName, variable) ?? TokenTypes.TEXT;
             forEachModeValue(variable, collectionToProcess, (value, parent) => {
               const tokenValue = isVariableAlias(value) ? aliasReference(value) : String(value);
               if (tokenValue !== null) {
-                pushToken(strings, isFontWeight ? TokenTypes.FONT_WEIGHTS : TokenTypes.TEXT, tokenValue, parent);
+                pushToken(strings, type, tokenValue, parent);
               }
             });
             break;
           }
 
           case 'FLOAT': {
-            // A variable scoped to font weight alone is a font weight, not a dimension, so it gets no px or rem
-            const isFontWeight = variable.scopes?.length === 1 && variable.scopes[0] === 'FONT_WEIGHT';
+            const type = variableGroupType(variableName, variable)
+              ?? (options.useDimensions || options.useRem ? TokenTypes.DIMENSION : TokenTypes.NUMBER);
             forEachModeValue(variable, collectionToProcess, (value, parent) => {
               let tokenValue: string | number | null = value as number;
               if (isVariableAlias(value)) {
                 tokenValue = aliasReference(value);
               } else if (typeof value === 'number') {
-                if (isFontWeight) {
+                if (type === TokenTypes.FONT_WEIGHTS) {
                   tokenValue = String(Number(value.toFixed(3)));
                 } else if (options.useRem) {
                   tokenValue = `${Number((value / parseFloat(String(baseRem))).toFixed(3))}rem`;
@@ -306,13 +348,7 @@ export default async function pullVariables(options: PullVariablesOptions, theme
               }
 
               if (tokenValue === null) return;
-              if (isFontWeight) {
-                pushToken(numbers, TokenTypes.FONT_WEIGHTS, tokenValue as string, parent);
-              } else if (options.useDimensions || options.useRem) {
-                pushToken(dimensions, TokenTypes.DIMENSION, tokenValue as string, parent);
-              } else {
-                pushToken(numbers, TokenTypes.NUMBER, tokenValue as string, parent);
-              }
+              pushToken(type === TokenTypes.DIMENSION ? dimensions : numbers, type, tokenValue, parent);
             });
             break;
           }

@@ -83,6 +83,36 @@ describe('pullVariables font weights', () => {
     expect(pulled()).toHaveLength(8);
   });
 
+  it('uses semantic groups with component prefixes, units and aliases', async () => {
+    getVariablesWithoutZombies.mockResolvedValue([
+      float('size/m', 24, ['ALL_SCOPES']),
+      float('button/spacing/s/gap', { type: 'VARIABLE_ALIAS', id: 'aliasId' }, ['ALL_SCOPES']),
+      float('border-radius/base', 0, ['ALL_SCOPES']),
+      float('border-width/base', 1, ['ALL_SCOPES']),
+      float('font/size/base', 16, ['ALL_SCOPES']),
+      float('font/weight/medium', 500, ['ALL_SCOPES']),
+      float('font/line-height/base', 20, ['ALL_SCOPES']),
+      float('font/letter-spacing/base', -1, ['ALL_SCOPES']),
+      string('font/family/base', 'Inter', ['ALL_SCOPES']),
+      float('oversize/count', 3, ['ALL_SCOPES']),
+      float('custom/gutter', 4, ['GAP']),
+    ]);
+    await pullVariables({ useDimensions: true, useRem: false }, [], false);
+    expect(pulled()).toEqual(expect.arrayContaining([
+      { name: 'size.m', value: '24px', type: TokenTypes.SIZING },
+      { name: 'button.spacing.s.gap', value: '{fontWeight.regular}', type: TokenTypes.SPACING },
+      { name: 'border-radius.base', value: '0px', type: TokenTypes.BORDER_RADIUS },
+      { name: 'border-width.base', value: '1px', type: TokenTypes.BORDER_WIDTH },
+      { name: 'font.size.base', value: '16px', type: TokenTypes.FONT_SIZES },
+      { name: 'font.weight.medium', value: '500', type: TokenTypes.FONT_WEIGHTS },
+      { name: 'font.line-height.base', value: '20px', type: TokenTypes.LINE_HEIGHTS },
+      { name: 'font.letter-spacing.base', value: '-1px', type: TokenTypes.LETTER_SPACING },
+      { name: 'font.family.base', value: 'Inter', type: TokenTypes.FONT_FAMILIES },
+      { name: 'oversize.count', value: '3px', type: TokenTypes.DIMENSION },
+      { name: 'custom.gutter', value: '4px', type: TokenTypes.SPACING },
+    ]));
+  });
+
   it('imports string variables scoped to font style alone as fontWeights', async () => {
     await pullVariables({ useDimensions: false, useRem: false }, [], false);
 
