@@ -1,0 +1,35 @@
+name: Build local Figma plugin
+on:
+  workflow_dispatch:
+  push:
+    branches: [local-only]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .yarn/releases/yarn-1.18.0.cjs install --frozen-lockfile
+      - run: npm run build
+        working-directory: packages/tokens-studio-for-figma
+      - name: Check standalone plugin
+        working-directory: packages/tokens-studio-for-figma
+        run: |
+          test -s dist/code.js
+          test -s dist/index.html
+          node -e "require('node:assert/strict').deepEqual(require('./manifest.json').networkAccess.allowedDomains, ['none'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tokens-Studio-Local
+          if-no-files-found: error
+          path: |
+            packages/tokens-studio-for-figma/manifest.json
+            packages/tokens-studio-for-figma/dist/code.js
+            packages/tokens-studio-for-figma/dist/index.html
