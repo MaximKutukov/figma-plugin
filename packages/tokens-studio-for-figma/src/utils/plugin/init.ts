@@ -21,6 +21,6 @@ export async function init() {
       notifyNoSelection();
     }
   }).catch((err) => {
-    throw err;
+    figma.closePlugin(err instanceof Error ? err.message : 'Unable to load local tokens');
   });
 }
