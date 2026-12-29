@@ -86,6 +86,7 @@ type CollectionEntry = {
 
 export default async function pullVariables(options: PullVariablesOptions, themes: ThemeObjectsList, proUser: boolean): Promise<void> {
   // @TODO should be specifically typed according to their type
+  const componentSets = new Set<string>();
   const colors: VariableToCreateToken[] = [];
   const booleans: VariableToCreateToken[] = [];
   const strings: VariableToCreateToken[] = [];
@@ -277,11 +278,21 @@ export default async function pullVariables(options: PullVariablesOptions, theme
 
     const pushToken = (target: VariableToCreateToken[], type: TokenTypes, value: VariableToCreateToken['value'], parent: string) => {
       const figmaExtensions = createFigmaExtensions(variable);
+      // Preserve the full token name: Figma references and aliases use it.
+      let destination = parent;
+      if (parent === 'component/all') {
+        const [component, child] = variableName.split('.');
+        if (component && child && component !== 'all') {
+          if (type === TokenTypes.COLOR) destination = `component/${component}/color`;
+          if (variable.resolvedType === 'FLOAT') destination = `component/${component}/size`;
+        }
+        componentSets.add(destination);
+      }
       target.push({
         name: variableName,
         value,
         type,
-        parent,
+        parent: destination,
         ...(variable.description ? { description: variable.description } : {}),
         ...(figmaExtensions ? { $extensions: figmaExtensions } : {}),
       });
@@ -483,7 +494,8 @@ export default async function pullVariables(options: PullVariablesOptions, theme
         const matchingTheme = themeInfo.themes?.find((t) => t.$figmaCollectionId === collection.id
           && t.$figmaModeId === mode.modeId);
 
-        if (matchingTheme) {
+        const split = tokenSetName === 'component/all' && componentSets.size > 0;
+        if (matchingTheme && !split) {
           Object.keys(matchingTheme.selectedTokenSets || {}).forEach((existingTokenSet) => {
             if (existingTokenSet !== tokenSetName
               && existingTokenSet.includes('/')
@@ -498,9 +510,9 @@ export default async function pullVariables(options: PullVariablesOptions, theme
           id: themeId,
           name: mode.name,
           group: collection.name,
-          selectedTokenSets: {
-            [tokenSetName]: TokenSetStatus.ENABLED,
-          },
+          selectedTokenSets: split
+            ? Object.fromEntries(Array.from(componentSets, (key) => [key, TokenSetStatus.ENABLED]))
+            : { [tokenSetName]: TokenSetStatus.ENABLED },
           $figmaStyleReferences: {},
           $figmaVariableReferences: variableReferences,
           $figmaModeId: mode.modeId,
@@ -525,6 +537,8 @@ export default async function pullVariables(options: PullVariablesOptions, theme
 
     const currentTokenSets = new Set(themesToCreate.map((theme) => `${theme.group}/${theme.name}`));
     for (const existingSet of existingTokenSets) {
+      // Several sets belong to the same mode. They are not collection renames.
+      if (componentSets.size && existingSet.startsWith('component/')) continue;
       if (renamedCollections.has(existingSet)) {
         continue;
       }
