@@ -8,13 +8,13 @@ import { activeTokenSetReadOnlySelector, editProhibitedSelector, themesListSelec
 import ManageStylesAndVariables from './ManageStylesAndVariables/ManageStylesAndVariables';
 import ImportVariablesDialog from './ImportVariablesDialog';
 import { useImportVariables } from '../hooks/useImportVariables';
-import { useIsProUser } from '../hooks/useIsProUser';
+import { useCanUseThemes } from '../hooks/useCanUseThemes';
 
 export default function StylesDropdown() {
   const editProhibited = useSelector(editProhibitedSelector);
   const activeTokenSetReadOnly = useSelector(activeTokenSetReadOnlySelector);
   const themes = useSelector(themesListSelector);
-  const proUser = useIsProUser();
+  const canUseThemes = useCanUseThemes();
   const importDisabled = editProhibited || activeTokenSetReadOnly;
 
   const { pullStyles } = useTokens();
@@ -39,8 +39,8 @@ export default function StylesDropdown() {
   }, [openDialog]);
 
   const handleConfirmImport = useCallback((selectedCollections, options) => {
-    importVariables(selectedCollections, options, themes, proUser);
-  }, [importVariables, themes, proUser]);
+    importVariables(selectedCollections, options, themes, canUseThemes);
+  }, [importVariables, themes, canUseThemes]);
 
   return (
     <>
