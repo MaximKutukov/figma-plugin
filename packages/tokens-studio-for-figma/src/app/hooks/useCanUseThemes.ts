@@ -1,23 +1,8 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { storageTypeSelector } from '@/selectors';
-import { useAuthStore } from '@/app/store/useAuthStore';
-import { isTokensStudioOAuthType } from '@/utils/is';
-import { canUseFreePlanThemes } from '@/utils/tokensStudio/organizationAccess';
-import { useIsProUser } from './useIsProUser';
+import { StorageProviderType } from '@/constants/StorageProviderType';
 
-/**
- * Managing themes and exporting them to Figma. Pro includes it; a Free-plan org also gets it, but only in a file
- * synced with that org's Studio project — not in local or Git files, and not by picking the org in Settings.
- */
+// Themes are stored in the Figma document alongside the token sets.
 export function useCanUseThemes() {
-  const isProUser = useIsProUser();
-  const storageType = useSelector(storageTypeSelector);
-  const { organizations } = useAuthStore();
-
-  return useMemo(() => {
-    if (isProUser) return true;
-    if (!isTokensStudioOAuthType(storageType)) return false;
-    return canUseFreePlanThemes(organizations.find((org) => org.id === storageType.orgId));
-  }, [isProUser, storageType, organizations]);
+  return useSelector(storageTypeSelector).provider === StorageProviderType.LOCAL;
 }

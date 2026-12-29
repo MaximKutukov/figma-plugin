@@ -34,19 +34,19 @@ describe('useCanUseThemes', () => {
     useAuthStore.setState({ organizations: [freeOrg, freeViewerOrg], isPro: false });
   });
 
-  it('allows themes in a file synced with a Free org the user edits', () => {
-    expect(renderCanUseThemes(syncedWith('free'))).toBe(true);
+  it('excludes remote projects', () => {
+    expect(renderCanUseThemes(syncedWith('free'))).toBe(false);
   });
 
-  it('does not allow themes for a Free org in a local file', () => {
-    expect(renderCanUseThemes({ provider: StorageProviderType.LOCAL })).toBe(false);
+  it('allows themes in local files', () => {
+    expect(renderCanUseThemes({ provider: StorageProviderType.LOCAL })).toBe(true);
   });
 
   it('does not allow themes to a viewer of the Free org', () => {
     expect(renderCanUseThemes(syncedWith('free-viewer'))).toBe(false);
   });
 
-  it('allows themes everywhere with Pro', () => {
+  it('allows local themes with Pro', () => {
     useAuthStore.setState({ isPro: true });
     expect(renderCanUseThemes({ provider: StorageProviderType.LOCAL })).toBe(true);
   });
